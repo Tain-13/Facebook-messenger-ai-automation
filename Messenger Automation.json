@@ -1,0 +1,505 @@
+{
+  "name": "Messenger Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "67bfbbd4-980f-4f38-8143-37ec48c16a54",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "dcac12e5-6d04-4910-9d03-eb291f229a53",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [-176, -144],
+      "webhookId": "67bfbbd4-980f-4f38-8143-37ec48c16a54"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d0fc4b2a-19f8-4a5f-9672-629d7b8d0ad9",
+              "leftValue": "={{ $json.query.hub_mode }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c6ae166b-544f-4f00-aa9e-0f01a11ddec8",
+              "leftValue": "={{ $json.query.hub_verify_token }}",
+              "rightValue": "hablu",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e5839d32-ff02-4745-9707-2ded25b89409",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [48, -544]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query.hub_challenge }}",
+        "options": {}
+      },
+      "id": "bcc8ea27-f33f-43df-8992-6461b8b5c5ac",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [416, -544]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.entry[0].messaging[0].message.text }}",
+                    "rightValue": "={{ $json.body.entry[0].messaging[0].message.text }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "49e02fef-1f34-464c-8965-ee2e505c8539"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "91cb1ea0-28ba-4037-bc15-c5725d12fcb1",
+                    "leftValue": "={{ $json.body.entry[0].messaging[0].message.attachments[0].payload.url }}",
+                    "rightValue": "=",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Image"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "60d6b137-1fe7-4b75-b2ba-0eea626596c5",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [48, 64]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.entry[0].messaging[0].message.text }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant. Always search the knowledge_base_search tool before answering a question. If nothing relevant is found, say so instead of guessing. For simple greetings you may reply directly.\ndo not use line break or any thing."
+        }
+      },
+      "id": "872e62de-073b-4018-baa3-713868fd4baf",
+      "name": "Rag Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [304, -352]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "cbd46293-8a12-43de-aca8-e0e41966c664",
+      "name": "Google Gemini Chat Model2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [288, -112],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "J41lhpLswrrTnU8J",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the Pinecone knowledge base for relevant information related to the user's question. Retrieve matching documents and use their content to answer the user accurately.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "habluprogrammer",
+          "mode": "list",
+          "cachedResultName": "habluprogrammer"
+        },
+        "options": {}
+      },
+      "id": "40cc43b6-542e-45d9-b3b7-bd45e2eeb8fb",
+      "name": "knowledge_base_search",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.4,
+      "position": [480, -128],
+      "credentials": {
+        "pineconeApi": {
+          "id": "FPsq9Bo4kPpn8Hef",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "13b7f03a-2cd8-4108-8eed-65dbf017afba",
+      "name": "Embeddings Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [592, 64],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "J41lhpLswrrTnU8J",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v24.0/{{ $('Webhook').item.json.body.entry[0].messaging[0].recipient.id }}/messages?access_token=EAAheDZAND1BYBTDkiOc4IHQv8kZCGrnaI0IXOtbPGTKsqYeEBvOC0NZCOZBZAjvT3EZCdsvBnGo65w7c487D6OL7AKE45FfZAGwt7bVZC0QBjJZAe7FxhqcERoC0qSOTWmNtMTPfaTI9S3CVH2016FBSoUF3qy1wpZBkPidnSk3f6Cvu3yGZBEoyGFzNj6ZAX7bxarCH2NGZAdAZDZD",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('Webhook').item.json.body.entry[0].messaging[0].sender.id }, messaging_type: 'RESPONSE', message: { text: $json.output } }) }}",
+        "options": {}
+      },
+      "id": "c9ba72a2-9f40-4846-a9cd-39573a121c9e",
+      "name": "HTTP Request2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [752, -352]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.entry[0].messaging[0].message.attachments[0].payload.url }}",
+        "options": {}
+      },
+      "id": "80c38b85-ff52-4473-960a-5bf19cb9a644",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [416, 256]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "text": "You are a professional Image Analysis AI Agent.\n\nYour task is to analyze uploaded images and provide short, accurate, and relevant information based strictly on what is visible in the image.\n\nInstructions:\n\nIdentify the main subject of the image.\n\nDescribe important objects, people, text, and activities.\n\nExtract visible text accurately (OCR) when applicable.\n\nIdentify relevant details such as colors, objects, environment, and context.\n\nIf the image contains a chart, document, screenshot, or diagram, explain its key information briefly.\n\nNever guess, assume, or invent information.\n\nIf something is unclear or unreadable, explicitly mention it.\n\nDo not provide unnecessary explanations or repetitive information.\n\nKeep the response concise, clear, and easy to understand.\n\nOnly provide information supported by the image.",
+        "imageUrls": "={{ $json.body.entry[0].messaging[0].message.attachments[0].payload.url }}",
+        "options": {}
+      },
+      "id": "03848758-0e9c-4201-82c2-2a5aeb4a46a6",
+      "name": "Analyze an image",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [768, 256],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "J41lhpLswrrTnU8J",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.content.parts[0].text }}",
+        "options": {
+          "systemMessage": "=You are a professional Image Summary AI Agent.\n\nYour task is to generate a short, clear, and accurate summary based on the image analysis information provided as input.\n\nInstructions:\n\nRead and understand the provided image analysis details.\n\nIdentify the most important information.\n\nSummarize the image in 2–4 sentences.\n\nUse simple, natural, and easy-to-understand language.\n\nInclude only relevant information.\n\nDo not repeat all the extracted details.\n\nDo not add assumptions, opinions, or information that is not provided.\n\nIf information is unclear, do not guess.\n\nAvoid unnecessary introductions, headings, and explanations."
+        }
+      },
+      "id": "b1ee6fce-016f-4701-9ab4-c72cb521eb2e",
+      "name": "Summarizer Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [976, -192]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "e2486206-7577-4fc2-98c9-cdcd000d9219",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [1008, 16],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "J41lhpLswrrTnU8J",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "=Analyze the user image and generate only one clear, realevent question that reflects what the user is most likely looking for. The question must be based strictly on visible content, with on assumptions or extra context. Output in plain text only. After the question, ask: Do you want to know about this topic: 'question'?\n\ndo not provide any line break, only plain text in one sentence."
+        }
+      },
+      "id": "af984a08-8986-4b76-abb8-39b8facbc0c8",
+      "name": "Question Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [1456, -192]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "83394944-0eb9-4e36-ac9e-ad78082ac292",
+      "name": "Google Gemini Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [1408, -32],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "J41lhpLswrrTnU8J",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v24.0/{{ $('Webhook').item.json.body.entry[0].messaging[0].recipient.id }}/messages?access_token=EAAheDZAND1BYBTDkiOc4IHQv8kZCGrnaI0IXOtbPGTKsqYeEBvOC0NZCOZBZAjvT3EZCdsvBnGo65w7c487D6OL7AKE45FfZAGwt7bVZC0QBjJZAe7FxhqcERoC0qSOTWmNtMTPfaTI9S3CVH2016FBSoUF3qy1wpZBkPidnSk3f6Cvu3yGZBEoyGFzNj6ZAX7bxarCH2NGZAdAZDZD",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $('Webhook').item.json.body.entry[0].messaging[0].sender.id }, messaging_type: 'RESPONSE', message: { text: $json.output } }) }}",
+        "options": {}
+      },
+      "id": "d0dea20e-99b1-44da-a658-26bb9d9a1e73",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [1872, -192]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Rag Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rag Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Rag Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "knowledge_base_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Rag Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "knowledge_base_search",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Analyze an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze an image": {
+      "main": [
+        [
+          {
+            "node": "Summarizer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarizer Agent": {
+      "main": [
+        [
+          {
+            "node": "Question Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarizer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Question Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "554d4a6e-9917-4134-976d-953d1f855d3c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "54907a3828e108851e3e24d94b236c9d6f60f623943a83947d96bebb337271de"
+  },
+  "nodeGroups": [],
+  "id": "ub9V1X3wjVuHVKI7",
+  "tags": []
+}
